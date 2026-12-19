@@ -1,0 +1,18 @@
+If:
+  PathMatch: .*\.[ch]$
+
+CompileFlags:
+  Add:
+    - -xc
+    - -std=c11
+    - -Wall
+    - -Wextra
+    - -Wpedantic
+    - -Wshadow
+    - -Wconversion
+    - -Wdouble-promotion
+    - -Wundef
+    - -Wstrict-prototypes
+
+Diagnostics:
+  UnusedIncludes: Strict
