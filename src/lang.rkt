@@ -13,12 +13,12 @@
 
 (define (parse sexp)
   (match sexp
+    [`,n
+     #:when (symbol? n)
+     (r-var n)]
     [`{+ ,lhs ,rhs} (r-add (parse lhs) (parse rhs))]
     [`{- ,lhs ,rhs} (r-sub (parse lhs) (parse rhs))]
     [`{* ,lhs ,rhs} (r-mul (parse lhs) (parse rhs))]
-    ; TODO: added this in end to avoid it catching other cases
-    ; maybe is better way to define when clauses?
-    [`,n (r-var n)]
     [_ (error 'parse "invalid syntax: ~a" sexp)]))
 
 (define varA (r-var 'A))
@@ -29,3 +29,4 @@
 (check-equal? (parse '(+ A B)) (r-add varA varB))
 (check-equal? (parse '(+ (* A B) (+ B C)))
               (r-add (r-mul varA varB) (r-add varB varC)))
+
