@@ -12,7 +12,14 @@
 (struct r-mul (lhs rhs) #:transparent)
 
 (define (parse sexp)
-  sexp)
+  (match sexp
+    [`{+ ,lhs ,rhs} (r-add (parse lhs) (parse rhs))]
+    [`{- ,lhs ,rhs} (r-sub (parse lhs) (parse rhs))]
+    [`{* ,lhs ,rhs} (r-mul (parse lhs) (parse rhs))]
+    ; TODO: added this in end to avoid it catching other cases
+    ; maybe is better way to define when clauses?
+    [`,n (r-var n)]
+    [_ (error 'parse "invalid syntax: ~a" sexp)]))
 
 (define varA (r-var 'A))
 (define varB (r-var 'B))
