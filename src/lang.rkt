@@ -33,19 +33,21 @@
 
 ;; AST shape-env -> shape or error
 (define (check-shapes expr shape-env)
-  (local [(define (equal-shape? a b shape-env)
-            (equal? (check-shapes a shape-env) (check-shapes b shape-env)))
-          (define (fn-for-t expr shape-env)
+  (local [(define (fn-for-t expr shape-env)
             (match expr
               [(r-var n) #:when (hash-has-key? shape-env n) (hash-ref shape-env n)]
               [(r-add lhs rhs)
-               (if (equal-shape? lhs rhs shape-env)
-                   (hash-ref shape-env (check-shapes lhs shape-env))
-                   (error 'check-shapes "invalid shapes for addition"))]
-              [(r-sub lhs rhs)
-               (if (equal-shape? lhs rhs shape-env)
-                   (hash-ref shape-env (check-shapes lhs shape-env))
-                   (error 'check-shapes "invalid shapes for subtration"))]
+               (let* ([lhs_shape (check-shapes lhs shape-env)]
+                      [rhs_shape (check-shapes rhs shape-env)])
+                 (if (equal? lhs_shape rhs_shape)
+                     lhs_shape
+                     (error 'check-shapes "invalid shapes for addition")))]
+              [(r-add lhs rhs)
+               (let* ([lhs_shape (check-shapes lhs shape-env)]
+                      [rhs_shape (check-shapes rhs shape-env)])
+                 (if (equal? lhs_shape rhs_shape)
+                     lhs_shape
+                     (error 'check-shapes "invalid shapes for subtraction")))]
               [(r-mul lhs rhs)
                ;; borrowing numpy.matmul rules here, need to check why it is so later TODO
                ;; If the last dimension of x1 is not the same size as the second-to-last dimension of x2.
