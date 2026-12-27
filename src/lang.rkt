@@ -3,14 +3,21 @@
 
 ; e ::= symbol
 ;    | (+ e e)
+;    | (- e e)
 ;    | (* e e)
 
+;; Expr is one of:
+;; - (r-var Symbol)
+;; - (r-add Expr Expr)
+;; - (r-sub Expr Expr)
+;; - (r-mul Expr Expr)
 (struct r-tensor (shape data) #:transparent)
 (struct r-var (name) #:transparent)
 (struct r-add (lhs rhs) #:transparent)
 (struct r-sub (lhs rhs) #:transparent)
 (struct r-mul (lhs rhs) #:transparent)
 
+; Signature: SExp -> Expr
 (define (parse sexp)
   (match sexp
     [`,n
