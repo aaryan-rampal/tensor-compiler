@@ -6,19 +6,26 @@
 ;    | (- e e)
 ;    | (* e e)
 
-;; Expr is one of:
-;; - (r-var Symbol)
-;; - (r-add Expr Expr)
-;; - (r-sub Expr Expr)
-;; - (r-mul Expr Expr)
 (struct r-tensor (shape data) #:transparent)
 (struct r-var (name) #:transparent)
 (struct r-add (lhs rhs) #:transparent)
 (struct r-sub (lhs rhs) #:transparent)
 (struct r-mul (lhs rhs) #:transparent)
 
-; Signature: SExp -> Expr
-(define (parse sexp)
+;; Expr is one of:
+;; - (r-var Symbol)
+;; - (r-add Expr Expr)
+;; - (r-sub Expr Expr)
+;; - (r-mul Expr Expr)
+(define expr? (or/c r-var? r-add? r-sub? r-mul?))
+(define shape? (listof nonnegative-integer?))
+
+;; Signature: Any -> Expr or error
+;; we accept any since we will return error if it's not a perfect SExp
+(define/contract (parse sexp)
+  (-> any/c expr?)
+  ;; TODO: Since error gets raised and it doesn't necessarily get returned, we don't have to type it,
+  ;; but would be good to do that later to have typed errors.
   (match sexp
     [`,n
      #:when (symbol? n)
@@ -38,8 +45,9 @@
 (check-equal? (parse '(+ A B)) texpPlus)
 (check-equal? (parse '(+ (* A B) (+ B C))) texpCombined)
 
-;; AST shape-env -> shape or error
-(define (check-shapes expr shape-env)
+;; AST Shape-env -> Shape or error
+(define/contract (check-shapes expr shape-env)
+  (-> expr? hash? shape?)
   (match expr
     [(r-var n) #:when (hash-has-key? shape-env n) (hash-ref shape-env n)]
     [(or (r-add lhs rhs) (r-sub lhs rhs))
