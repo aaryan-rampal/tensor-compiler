@@ -82,5 +82,5 @@
 (check-equal? (check-shapes (parse '(+ B D)) test-env) '(3 3))
 (check-equal? (check-shapes (parse '(- B D)) test-env) '(3 3))
 (check-exn exn:fail? (lambda () (check-shapes texpCombined test-env) '(3 3)))
-(check-equal? (check-shapes '(* (* A B) (+ B D)) test-env) '(2 3))
+(check-equal? (check-shapes (parse '(* (* A B) (+ B D))) test-env) '(2 3))
 (check-equal? (check-shapes (parse '(* A B)) test-env) '(2 3))
