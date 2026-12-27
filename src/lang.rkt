@@ -6,7 +6,20 @@
 ;    | (- e e)
 ;    | (* e e)
 
-(struct r-tensor (shape data) #:transparent)
+(define (has-shape? dims lst [elem? any/c])
+  (match dims
+    ['() (elem? lst)]
+    [(cons d rest-dims)
+     (and (list? lst)
+          (= (length lst) d)
+          (andmap (λ (sub) (has-shape? rest-dims sub elem?)) lst))]))
+
+(struct r-tensor (shape data)
+  #:transparent
+  #:guard (lambda (shape data type-name)
+            (unless (has-shape? shape data flonum?)
+              (error type-name "data does not have correct shape, got ~a and ~a" shape data))
+            (values shape data)))
 (struct r-var (name) #:transparent)
 (struct r-add (lhs rhs) #:transparent)
 (struct r-sub (lhs rhs) #:transparent)
@@ -38,6 +51,7 @@
 (define varA (r-var 'A))
 (define varB (r-var 'B))
 (define varC (r-var 'C))
+(define varD (r-var 'D))
 (define texpPlus (r-add varA varB))
 (define texpCombined (r-add (r-mul varA varB) (r-add varB varC)))
 
@@ -74,7 +88,7 @@
            (error 'check-shapes "invalid shapes for multiplication")))]
     [_ (error 'parse "invalid syntax: ~a" expr)]))
 
-(define test-env (hash 'A '(2 3) 'B '(3 3) 'D '(3 3)))
+(define test-shape-env (hash 'A '(2 3) 'B '(3 3) 'D '(3 3)))
 
 #|
 - a plus b with equal shapes
@@ -85,15 +99,44 @@
 |#
 
 
-(check-equal? (check-shapes (parse 'A) test-env) '(2 3))
-(check-equal? (check-shapes (parse 'B) test-env) '(3 3))
-(check-exn exn:fail? (lambda () (check-shapes (parse 'C) test-env)))
+(check-equal? (check-shapes (parse 'A) test-shape-env) '(2 3))
+(check-equal? (check-shapes (parse 'B) test-shape-env) '(3 3))
+(check-exn exn:fail? (lambda () (check-shapes (parse 'C) test-shape-env)))
 
-(check-exn exn:fail? (lambda () (check-shapes (parse '(+ A B)) test-env)))
-(check-exn exn:fail? (lambda () (check-shapes (parse '(- A B)) test-env)))
-(check-equal? (check-shapes (parse '(+ B D)) test-env) '(3 3))
-(check-equal? (check-shapes (parse '(- B D)) test-env) '(3 3))
+(check-exn exn:fail? (lambda () (check-shapes (parse '(+ A B)) test-shape-env)))
+(check-exn exn:fail? (lambda () (check-shapes (parse '(- A B)) test-shape-env)))
+(check-equal? (check-shapes (parse '(+ B D)) test-shape-env) '(3 3))
+(check-equal? (check-shapes (parse '(- B D)) test-shape-env) '(3 3))
 
-(check-exn exn:fail? (lambda () (check-shapes texpCombined test-env)))
-(check-equal? (check-shapes (parse '(* (* A B) (+ B D))) test-env) '(2 3))
-(check-equal? (check-shapes (parse '(* A B)) test-env) '(2 3))
+(check-exn exn:fail? (lambda () (check-shapes texpCombined test-shape-env)))
+(check-equal? (check-shapes (parse '(* (* A B) (+ B D))) test-shape-env) '(2 3))
+(check-equal? (check-shapes (parse '(* A B)) test-shape-env) '(2 3))
+
+
+(define/contract (eval-surface expr val-env)
+  (-> expr? hash? r-tensor?)
+  expr)
+
+(define tA (r-tensor '(2 3) '((1.0 2.0 3.0)
+                              (4.0 5.0 6.0))))
+
+(define tB (r-tensor '(3 3) '((2.0 0.0 1.0)
+                              (1.0 3.0 0.0)
+                              (0.0 2.0 4.0))))
+
+(define tD (r-tensor '(3 3) '((5.0 -1.0 2.0)
+                              (0.0 2.0 3.0)
+                              (1.0 -2.0 1.0))))
+
+(define test-var-env (hash 'A tA 'B tB 'D tD))
+(check-equal? (eval-surface varA test-var-env) tA)
+(check-equal? (eval-surface varB test-var-env) tB)
+(check-exn exn:fail? (lambda () (eval-surface (r-add varA varB) test-var-env)))
+(check-equal? (eval-surface (r-add varD varB) test-var-env)
+              '((7.0 -1.0 3.0) (1.0 5.0 3.0) (1.0 0.0 5.0)))
+(check-equal? (eval-surface (r-sub varA varB) test-var-env)
+              '((4.0 12.0 13.0)
+                (13.0 27.0 28.0)))
+
+
+
