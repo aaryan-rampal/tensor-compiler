@@ -75,6 +75,16 @@
     [_ (error 'parse "invalid syntax: ~a" expr)]))
 
 (define test-env (hash 'A '(2 3) 'B '(3 3) 'D '(3 3)))
+
+#|
+- a plus b with equal shapes
+- a minus b with equal shapes
+- a plus b and a minus b with unequal shapes
+  Check if they have a shape of zero. Zero I think is fine. It's just a bit redundant. We don't I
+  don't know if you necessarily need to deal with that though.
+|#
+
+
 (check-equal? (check-shapes (parse 'A) test-env) '(2 3))
 (check-equal? (check-shapes (parse 'B) test-env) '(3 3))
 (check-exn exn:fail? (lambda () (check-shapes (parse 'C) test-env)))
@@ -84,6 +94,6 @@
 (check-equal? (check-shapes (parse '(+ B D)) test-env) '(3 3))
 (check-equal? (check-shapes (parse '(- B D)) test-env) '(3 3))
 
-(check-exn exn:fail? (lambda () (check-shapes texpCombined test-env) '(3 3)))
+(check-exn exn:fail? (lambda () (check-shapes texpCombined test-env)))
 (check-equal? (check-shapes (parse '(* (* A B) (+ B D))) test-env) '(2 3))
 (check-equal? (check-shapes (parse '(* A B)) test-env) '(2 3))
