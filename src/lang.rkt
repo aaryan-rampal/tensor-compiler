@@ -78,9 +78,12 @@
 (check-equal? (check-shapes (parse 'A) test-env) '(2 3))
 (check-equal? (check-shapes (parse 'B) test-env) '(3 3))
 (check-exn exn:fail? (lambda () (check-shapes (parse 'C) test-env)))
-(check-exn exn:fail? (lambda () (check-shapes (parse '(+ A B)) test-env 3)))
+
+(check-exn exn:fail? (lambda () (check-shapes (parse '(+ A B)) test-env)))
+(check-exn exn:fail? (lambda () (check-shapes (parse '(- A B)) test-env)))
 (check-equal? (check-shapes (parse '(+ B D)) test-env) '(3 3))
 (check-equal? (check-shapes (parse '(- B D)) test-env) '(3 3))
+
 (check-exn exn:fail? (lambda () (check-shapes texpCombined test-env) '(3 3)))
 (check-equal? (check-shapes (parse '(* (* A B) (+ B D))) test-env) '(2 3))
 (check-equal? (check-shapes (parse '(* A B)) test-env) '(2 3))
